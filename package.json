@@ -1,1 +1,1 @@
-{"name":"zenith-attendance-portal","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"}}
+{"name":"attendance-portal-zenith","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"},"engines":{"node":"24.x"}}

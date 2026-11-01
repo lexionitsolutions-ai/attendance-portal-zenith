@@ -3,49 +3,764 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#162b2a">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Attendance · Zenith Fitness</title>
-  <link rel="icon" href="./zenith-logo.png">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <title>Zenith Attendance</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18212f;
+      --muted: #667085;
+      --line: #d9dee8;
+      --panel: #ffffff;
+      --page: #f5f7fb;
+      --accent: #0f766e;
+      --accent-strong: #115e59;
+      --danger: #b42318;
+      --warn: #b54708;
+      --ok-bg: #ecfdf3;
+      --warn-bg: #fffaeb;
+      --danger-bg: #fef3f2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 32px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.15;
+      font-weight: 800;
+    }
+
+    .date-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    input,
+    button {
+      font: inherit;
+    }
+
+    input[type="date"],
+    .search-input {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    input[type="date"] {
+      padding: 0 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0 14px;
+      font-size: 16px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .count {
+      min-width: 32px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: #e6f4f1;
+      color: var(--accent-strong);
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .search-area {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .results,
+    .present-list {
+      max-height: calc(100vh - 230px);
+      overflow: auto;
+    }
+
+    .member-row,
+    .present-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .member-row:last-child,
+    .present-row:last-child {
+      border-bottom: 0;
+    }
+
+    .member-main,
+    .present-main {
+      min-width: 0;
+    }
+
+    .member-name,
+    .present-name {
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      min-height: 22px;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .expired { background: var(--danger-bg); color: var(--danger); border-color: #fecdca; font-weight: 700; }
+    .ending { background: var(--warn-bg); color: var(--warn); border-color: #fedf89; font-weight: 700; }
+    .active { background: var(--ok-bg); color: #027a48; border-color: #abefc6; }
+
+    .add-btn {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .action-btn {
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      padding: 0 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .action-btn.secondary {
+      background: #344054;
+    }
+
+    .action-btn:disabled {
+      cursor: default;
+      background: #98a2b3;
+    }
+
+    .present-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .present-table th,
+    .present-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf0f5;
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .present-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .present-table .id-col {
+      width: 82px;
+    }
+
+    .present-table .end-col {
+      width: 132px;
+      white-space: nowrap;
+    }
+
+    .present-table .delete-col {
+      width: 46px;
+      text-align: center;
+    }
+
+    .present-table td:nth-child(3) {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    .present-table tr.expired-row td {
+      background: #fee4e2 !important;
+      color: #7a271a !important;
+      font-weight: 800;
+    }
+
+    .present-table tr.ending-row td {
+      background: #fef0c7 !important;
+      color: #7a2e0e !important;
+      font-weight: 800;
+    }
+
+    .delete-btn {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #fecdca;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--danger);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .panel-foot {
+      display: flex;
+      justify-content: flex-end;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .add-btn:disabled {
+      cursor: default;
+      background: #98a2b3;
+    }
+
+    .empty,
+    .status {
+      padding: 20px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .status {
+      min-height: 44px;
+      padding: 10px 16px 14px;
+      text-align: left;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(520px, calc(100% - 32px));
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      box-shadow: 0 16px 40px rgba(16, 24, 40, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        width: min(100% - 20px, 680px);
+        padding-top: 14px;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .date-control {
+        justify-content: space-between;
+      }
+
+      .top-actions {
+        justify-content: space-between;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .results,
+      .present-list {
+        max-height: 55vh;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="./"><img src="./zenith-logo.png" alt=""><span>ZENITH <small>FITNESS & WELLNESS</small></span></a>
-    <span class="workspace-label">RECEPTION WORKSPACE</span>
-    <div class="header-actions"><a id="dashboardLink" target="_blank" rel="noopener">Staff dashboard ↗</a><button id="logout" class="text-button" hidden>Sign out</button></div>
-  </header>
-  <main>
-    <section id="loginPanel" class="login-panel" aria-labelledby="loginTitle">
-      <div class="login-story"><span class="eyebrow">EVERY VISIT COUNTS</span><h1>A strong day<br>starts here.</h1><p>Your members. Their latest memberships.<br>One clear view at the front desk.</p><span class="story-mark" aria-hidden="true">Z</span></div>
-      <form id="loginForm" class="login-form">
-        <span class="eyebrow">STAFF ACCESS</span><h2 id="loginTitle">Welcome to Zenith</h2><p>Sign in with your existing staff account to view the latest member list.</p>
-        <label for="login">Email or staff contact number</label><input id="login" name="username" autocomplete="username" required placeholder="Your staff email or number">
-        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
-        <button id="loginButton" class="button primary" type="submit">Sign in <span>→</span></button>
-        <p id="loginError" class="error" role="alert"></p><p class="login-hint">Administrator? Use your email address here. Reception staff can also use their registered contact number.</p>
-      </form>
-    </section>
-    <div id="workspace" hidden>
-      <section class="page-heading"><div><span class="eyebrow">THE FRONT DESK / ATTENDANCE</span><h1>Make every visit count<span>.</span></h1><p id="staffGreeting">Your daily member check-in, all in one place.</p></div><div class="date-box"><label for="attendanceDate">ATTENDANCE DATE</label><input id="attendanceDate" type="date" required></div></section>
-      <section class="summary" aria-label="Attendance summary">
-        <div class="stat"><span>Member directory</span><strong id="totalCount">—</strong><small>Non-archived members</small></div>
-        <div class="stat"><span>Active memberships</span><strong id="activeCount">—</strong><small>Including those ending soon</small></div>
-        <div class="stat"><span>Ending in 5 days</span><strong id="endingCount">—</strong><small>A good time to reconnect</small></div>
-        <div class="stat stat-highlight"><span>Checked in</span><strong id="checkedCount">0</strong><small>Manual list for selected date</small></div>
-      </section>
-      <div class="sync-strip"><span id="connectionIndicator" class="connection-dot"></span><p id="syncStatus" role="status">Loading the latest members…</p><button id="syncMembersBtn" class="text-button">↻ Refresh members</button></div>
-      <section class="layout">
-        <section class="panel directory" aria-labelledby="membersTitle"><div class="panel-heading"><div><span class="eyebrow">FIND & CHECK IN</span><h2 id="membersTitle">Member directory <span id="memberCount" class="count">0</span></h2></div></div>
-          <div class="search-area"><label class="sr-only" for="searchInput">Search members by name or admission ID</label><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search name or admission ID" autocomplete="off"></div><div class="filters" aria-label="Filter memberships"><button class="filter selected" data-filter="all" aria-pressed="true">All members</button><button class="filter" data-filter="active" aria-pressed="false">Active</button><button class="filter" data-filter="ending" aria-pressed="false">Ending soon</button><button class="filter" data-filter="expired" aria-pressed="false">Expired</button></div></div>
-          <div id="results" class="results" aria-live="polite"></div><div class="directory-footer"><span id="resultSummary"></span><button id="showMore" class="text-button" hidden>Show more ↓</button></div>
-        </section>
-        <section class="panel attendance" aria-labelledby="presentTitle"><div class="panel-heading"><div><span class="eyebrow">TODAY'S MOMENTUM</span><h2 id="presentTitle">Check-in list <span id="presentCount" class="count">0</span></h2></div><span class="live-label">MANUAL</span></div><p class="attendance-note">Saved on this browser. Share the list with your team when you're ready.</p><div id="presentList" class="present-list" aria-live="polite"></div><div class="panel-footer"><div class="share-total"><span>Ready to share</span><strong id="shareCount">0 members</strong></div><button id="sendAttendanceBtn" class="button primary" disabled>Share on WhatsApp ↗</button></div></section>
-      </section>
-      <footer class="page-footer"><span>ZENITH FITNESS <span aria-hidden="true">/</span> SHOW UP. GET STRONGER.</span><span>Memberships refresh every minute while this page is open.</span></footer>
+  <main class="app">
+    <div class="topbar">
+      <h1>Attendance</h1>
+      <div class="top-actions">
+        <button id="syncMembersBtn" class="action-btn secondary" type="button">Sync Members</button>
+        <label class="date-control">
+          Date
+          <input id="attendanceDate" type="date">
+        </label>
+      </div>
     </div>
+
+    <section class="layout">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Members</h2>
+          <span id="memberCount" class="count">0</span>
+        </div>
+        <div class="search-area">
+          <input id="searchInput" class="search-input" type="search" placeholder="Search by name or ID" autocomplete="off">
+        </div>
+        <div id="results" class="results">
+          <div class="empty">Loading members...</div>
+        </div>
+        <div id="status" class="status"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Present Today</h2>
+          <span id="presentCount" class="count">0</span>
+        </div>
+        <div id="presentList" class="present-list">
+          <div class="empty">No attendance added yet.</div>
+        </div>
+        <div class="panel-foot">
+          <button id="sendAttendanceBtn" class="action-btn" type="button">Send Attendance</button>
+        </div>
+      </div>
+    </section>
   </main>
-  <div id="toast" class="toast" role="status"></div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CONFIG = {
+      API_URL: "https://attendance-portal-zenith.vercel.app/api/members"
+    };
+
+    const state = {
+      members: [],
+      present: [],
+      query: "",
+      saving: new Set()
+    };
+
+    const els = {
+      attendanceDate: document.getElementById("attendanceDate"),
+      searchInput: document.getElementById("searchInput"),
+      results: document.getElementById("results"),
+      presentList: document.getElementById("presentList"),
+      memberCount: document.getElementById("memberCount"),
+      presentCount: document.getElementById("presentCount"),
+      syncMembersBtn: document.getElementById("syncMembersBtn"),
+      sendAttendanceBtn: document.getElementById("sendAttendanceBtn"),
+      status: document.getElementById("status"),
+      toast: document.getElementById("toast")
+    };
+
+    init();
+
+    function init() {
+      els.attendanceDate.value = toInputDate(new Date());
+      els.searchInput.addEventListener("input", function () {
+        state.query = els.searchInput.value.trim().toLowerCase();
+        renderMembers();
+      });
+      els.attendanceDate.addEventListener("change", function () {
+        if (!els.attendanceDate.value) els.attendanceDate.value = toInputDate(new Date());
+        loadTodayAttendance();
+      });
+      els.syncMembersBtn.addEventListener("click", syncMembers);
+      els.sendAttendanceBtn.addEventListener("click", sendAttendance);
+
+      loadMembers();
+      loadTodayAttendance();
+    }
+
+    function apiGet() {
+      return fetch(CONFIG.API_URL, { cache: "no-store", signal: AbortSignal.timeout(30000) }).then(function (res) {
+        if (!res.ok) throw new Error("Member list could not be refreshed. Please try Sync Members again.");
+        return res.json();
+      });
+    }
+
+    function loadMembers() {
+      setStatus("Loading member list...");
+      els.syncMembersBtn.disabled = true;
+      apiGet("getAllMembers", {})
+        .then(function (data) {
+          if (!data.success) throw new Error(data.message || "Could not load members");
+          state.members = data.members || [];
+          try { localStorage.setItem("zenith-supabase-members-cache-v1", JSON.stringify(state.members)); } catch (_) {}
+          refreshPresentMembers();
+          renderMembers();
+          setStatus("Synchronisation successfully completed. Members synced: " + state.members.length);
+          showToast("Synchronisation successfully completed");
+        })
+        .catch(function (err) {
+          state.members = readStoredMembers();
+          renderMembers();
+          if (!state.members.length) {
+            els.results.innerHTML = '<div class="empty">Member list failed to load.</div>';
+          }
+          setStatus((state.members.length ? "Offline: showing last synced members. Expiry dates may have changed. " : "") + (err.message || String(err)));
+        })
+        .finally(function () {
+          els.syncMembersBtn.disabled = false;
+        });
+    }
+
+    function refreshPresentMembers() {
+      const members = new Map(state.members.map(function (member) { return [member.admissionId, member]; }));
+      state.present = state.present.map(function (entry) {
+        const member = members.get(entry.admissionId);
+        return member ? Object.assign({}, entry, { name: member.name, endDate: member.endDate }) : entry;
+      });
+      writeStoredAttendance();
+      renderPresent();
+    }
+
+    function syncMembers() {
+      loadMembers();
+      showToast("Syncing members...");
+    }
+
+    function loadTodayAttendance() {
+      state.present = readStoredAttendance();
+      refreshPresentMembers();
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const presentIds = new Set(state.present.map(function (member) {
+        return String(member.admissionId || "").toLowerCase();
+      }));
+
+      const filtered = state.members.filter(function (member) {
+        const haystack = (member.name + " " + member.admissionId).toLowerCase();
+        return !state.query || haystack.includes(state.query);
+      });
+
+      els.memberCount.textContent = String(state.members.length);
+
+      if (!filtered.length) {
+        els.results.innerHTML = '<div class="empty">No matching member found.</div>';
+        return;
+      }
+
+      els.results.innerHTML = filtered.map(function (member) {
+        const alreadyPresent = presentIds.has(String(member.admissionId || "").toLowerCase());
+        const disabled = alreadyPresent || state.saving.has(member.admissionId);
+        const statusClass = getEndDateClass(member.endDate);
+
+        return [
+          '<div class="member-row">',
+            '<div class="member-main">',
+              '<div class="member-name">' + escapeHtml(member.name) + '</div>',
+              '<div class="meta">',
+                '<span class="pill">' + escapeHtml(member.admissionId) + '</span>',
+                '<span class="pill ' + statusClass + '">End: ' + escapeHtml(member.endDate || "Not available") + (statusClass === "expired" ? " · Expired" : statusClass === "ending" ? " · Ending soon" : "") + '</span>',
+              '</div>',
+            '</div>',
+            '<button class="add-btn" type="button" data-id="' + escapeHtml(member.admissionId) + '" ' + (disabled ? "disabled" : "") + ' title="Add attendance">+</button>',
+          '</div>'
+        ].join("");
+      }).join("");
+
+      els.results.querySelectorAll(".add-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+          const member = state.members.find(function (item) {
+            return item.admissionId === button.dataset.id;
+          });
+          if (member) addAttendance(member);
+        });
+      });
+    }
+
+    function renderPresent() {
+      els.presentCount.textContent = String(state.present.length);
+      els.sendAttendanceBtn.disabled = !state.present.length;
+
+      if (!state.present.length) {
+        els.presentList.innerHTML = '<div class="empty">No attendance added yet.</div>';
+        return;
+      }
+
+      els.presentList.innerHTML = [
+        '<table class="present-table">',
+          '<thead>',
+            '<tr>',
+              '<th class="id-col">ID</th>',
+              '<th>Name</th>',
+              '<th class="end-col">End Date</th>',
+              '<th class="delete-col"></th>',
+            '</tr>',
+          '</thead>',
+          '<tbody>',
+          state.present.map(function (member) {
+            const statusClass = getEndDateClass(member.endDate);
+            const rowClass = statusClass === "expired" ? "expired-row" : statusClass === "ending" ? "ending-row" : "";
+            return [
+              '<tr class="' + rowClass + '">',
+                '<td>' + escapeHtml(member.admissionId) + '</td>',
+                '<td>' + escapeHtml(member.name) + '</td>',
+                '<td>' + escapeHtml(member.endDate) + '</td>',
+                '<td class="delete-col"><button class="delete-btn" type="button" data-id="' + escapeHtml(member.admissionId) + '" title="Delete">x</button></td>',
+              '</tr>'
+            ].join("");
+          }).join(""),
+          '</tbody>',
+        '</table>'
+      ].join("");
+
+      els.presentList.querySelectorAll(".delete-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+          deleteAttendance(button.dataset.id);
+        });
+      });
+    }
+
+    function deleteAttendance(admissionId) {
+      state.present = state.present.filter(function (member) {
+        return String(member.admissionId || "").toLowerCase() !== String(admissionId || "").toLowerCase();
+      });
+      writeStoredAttendance();
+      renderPresent();
+      renderMembers();
+      showToast("Attendance deleted");
+    }
+
+    function sendAttendance() {
+      if (!state.present.length) {
+        showToast("No attendance to send");
+        return;
+      }
+
+      const date = displayDateFromInput(els.attendanceDate.value);
+      const day = getDayName(els.attendanceDate.value);
+      const lines = state.present.map(function (member, index) {
+        return (index + 1) + ". " + cleanText(member.name)
+          + "\n   ID: " + cleanText(member.admissionId)
+          + "\n   End Date: " + cleanText(member.endDate);
+      });
+
+      const message = [
+        "ZENITH FITNESS ATTENDANCE",
+        "-------------------------",
+        "",
+        "Date: " + date,
+        "Day: " + day,
+        "Present Members: " + state.present.length,
+        "",
+        "MEMBER LIST",
+        "-----------",
+        lines.join("\n\n")
+      ].join("\n");
+
+      window.open("https://wa.me/918999699811?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+    }
+
+    function readStoredMembers() {
+      try {
+        return JSON.parse(localStorage.getItem("zenith-supabase-members-cache-v1") || "[]");
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function getDayName(inputValue) {
+      const date = new Date(inputValue + "T00:00:00");
+      return date.toLocaleDateString("en-IN", { weekday: "long" });
+    }
+
+    function addAttendance(member) {
+      state.saving.add(member.admissionId);
+      renderMembers();
+
+      const alreadyPresent = state.present.some(function (item) {
+        return String(item.admissionId || "").toLowerCase() === String(member.admissionId || "").toLowerCase();
+      });
+
+      if (!alreadyPresent) {
+        state.present.push({
+          date: displayDateFromInput(els.attendanceDate.value),
+          admissionId: member.admissionId,
+          name: member.name,
+          endDate: member.endDate,
+          markedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        writeStoredAttendance();
+      }
+
+      state.saving.delete(member.admissionId);
+      renderPresent();
+      renderMembers();
+      showToast(alreadyPresent ? "Already added for this date" : "Attendance added locally");
+    }
+
+    function storageKey() {
+      return "zenith-attendance-" + els.attendanceDate.value;
+    }
+
+    function readStoredAttendance() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey()) || "[]");
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function writeStoredAttendance() {
+      localStorage.setItem(storageKey(), JSON.stringify(state.present));
+    }
+
+    function getEndDateClass(dateText) {
+      const date = parseDisplayDate(dateText);
+      if (!date) return "";
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysLeft = Math.round((date - today) / 86400000);
+
+      if (daysLeft < 0) return "expired";
+      if (daysLeft <= 5) return "ending";
+      return "active";
+    }
+
+    function parseDisplayDate(value) {
+      const match = String(value || "").trim().match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+      if (!match) return null;
+      return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+    }
+
+    function toInputDate(value) {
+      const date = new Date(value);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
+    }
+
+    function displayDateFromInput(value) {
+      const parts = String(value || "").split("-");
+      if (parts.length !== 3) return "";
+      return parts[2] + "-" + parts[1] + "-" + parts[0];
+    }
+
+    function setStatus(message) {
+      els.status.textContent = message || "";
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(function () {
+        els.toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function cleanText(value) {
+      return String(value || "").replace(/\s+/g, " ").trim();
+    }
+  </script>
 </body>
 </html>
