@@ -1,1 +1,1 @@
-{"functions":{"api/members.js":{"maxDuration":30}}}
+{"functions":{"api/members.js":{"maxDuration":30},"api/attendance.js":{"maxDuration":60}}}

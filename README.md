@@ -16,9 +16,20 @@ Simple, login-free attendance page using the original two-column UI.
 - Supabase URL, server secret and gym ID are private Vercel environment settings
   (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `OPEN_OPERATIONS_GYM_ID`). Never commit
   them. The HTML contains only the public directory endpoint URL.
-- Manual attendance remains saved in the browser for each date, as before.
-  It does not write fingerprint attendance to Supabase. Old attendance storage
-  keys are preserved. The member cache has a new key to avoid old database data.
+- Check-ins are kept as a local draft for each date. **Save and Send** first saves
+  the selected members to Supabase through server-only `api/attendance.js`, then
+  opens the WhatsApp attendance draft. On failure, the local draft is retained
+  and WhatsApp does not open with an unsaved list.
+- Saves add afternoon check-ins to the existing `attendance` table with
+  `device_identifier=afternoon-portal` and a stable member/date `source_key`.
+  Repeated saves cannot create duplicate check-ins. No schema migration is needed.
+  Removing someone from the local draft does not erase previously saved attendance.
+- The dashboard shows these records in **Afternoon attendance** and counts them
+  as present in daily and seven-consecutive-day absence checks. Fingerprint
+  history coverage is still required before declaring anyone absent.
+- The save endpoint accepts only existing, non-archived members from the configured
+  gym and valid dates up to today in India. Client-supplied names, expiry dates,
+  gym IDs and member UUIDs are never used for writes. Browser credentials remain private.
 
 Run `npm test` to verify pagination, expiry selection, limited public fields and
 failure handling. No build step or npm dependencies are required.

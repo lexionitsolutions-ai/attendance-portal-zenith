@@ -414,7 +414,7 @@
           <div class="empty">No attendance added yet.</div>
         </div>
         <div class="panel-foot">
-          <button id="sendAttendanceBtn" class="action-btn" type="button">Send Attendance</button>
+          <button id="sendAttendanceBtn" class="action-btn" type="button">Save and Send</button>
         </div>
       </div>
     </section>
@@ -424,13 +424,15 @@
 
   <script>
     const CONFIG = {
-      API_URL: "https://attendance-portal-zenith.vercel.app/api/members"
+      API_URL: "https://attendance-portal-zenith.vercel.app/api/members",
+      SAVE_URL: "https://attendance-portal-zenith.vercel.app/api/attendance"
     };
 
     const state = {
       members: [],
       present: [],
       query: "",
+      submitting: false,
       saving: new Set()
     };
 
@@ -568,7 +570,7 @@
 
     function renderPresent() {
       els.presentCount.textContent = String(state.present.length);
-      els.sendAttendanceBtn.disabled = !state.present.length;
+      els.sendAttendanceBtn.disabled = state.submitting || !state.present.length;
 
       if (!state.present.length) {
         els.presentList.innerHTML = '<div class="empty">No attendance added yet.</div>';
@@ -610,6 +612,7 @@
     }
 
     function deleteAttendance(admissionId) {
+      if (state.submitting) return;
       state.present = state.present.filter(function (member) {
         return String(member.admissionId || "").toLowerCase() !== String(admissionId || "").toLowerCase();
       });
@@ -619,7 +622,8 @@
       showToast("Attendance deleted");
     }
 
-    function sendAttendance() {
+    async function sendAttendance() {
+      if (state.submitting) return;
       if (!state.present.length) {
         showToast("No attendance to send");
         return;
@@ -646,7 +650,37 @@
         lines.join("\n\n")
       ].join("\n");
 
-      window.open("https://wa.me/918999699811?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+      // Reserve a tab during the click so mobile browsers allow WhatsApp after saving.
+      const shareWindow = window.open("about:blank", "_blank");
+      if (shareWindow) shareWindow.opener = null;
+      state.submitting = true;
+      els.sendAttendanceBtn.disabled = true;
+      els.sendAttendanceBtn.textContent = "Saving...";
+      els.attendanceDate.disabled = true;
+      setStatus("Saving afternoon attendance...");
+      try {
+        const response = await fetch(CONFIG.SAVE_URL, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: els.attendanceDate.value, admissionIds: state.present.map(function (member) { return member.admissionId; }) }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Attendance could not be saved. Please try again.");
+        setStatus("Afternoon attendance saved successfully. Opening WhatsApp...");
+        showToast("Attendance saved successfully");
+        const shareUrl = "https://wa.me/918999699811?text=" + encodeURIComponent(message);
+        if (shareWindow && !shareWindow.closed) shareWindow.location.replace(shareUrl);
+        else window.location.assign(shareUrl);
+      } catch (error) {
+        if (shareWindow && !shareWindow.closed) shareWindow.close();
+        setStatus(error.message || "Attendance could not be saved. Your local list is kept. Please try again.");
+        showToast("Not saved. Your local attendance is kept. Please retry.");
+      } finally {
+        state.submitting = false;
+        els.attendanceDate.disabled = false;
+        els.sendAttendanceBtn.textContent = "Save and Send";
+        renderPresent();
+      }
     }
 
     function readStoredMembers() {
@@ -663,6 +697,7 @@
     }
 
     function addAttendance(member) {
+      if (state.submitting) return;
       state.saving.add(member.admissionId);
       renderMembers();
 

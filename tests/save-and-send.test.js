@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].replace('    init();','');
+function page(fetchImpl){
+ const elements=new Map(),events=[];
+ const element=id=>{if(!elements.has(id))elements.set(id,{value:'2026-11-03',textContent:'',disabled:false,classList:{add(){},remove(){}}});return elements.get(id);};
+ const popup={closed:false,location:{replace(url){events.push({type:'share',url});}},close(){this.closed=true;events.push({type:'close'});}};
+ const context=vm.createContext({document:{getElementById:element},window:{clearTimeout(){},setTimeout(){},open(){events.push({type:'open'});return popup;},location:{assign(url){events.push({type:'share',url});}}},fetch:fetchImpl,AbortSignal,Intl,Date,Set,Map,localStorage:{setItem(){},getItem(){return null;}},setTimeout(){},clearTimeout(){}});
+ vm.runInContext(script,context);
+ vm.runInContext("state.present=[{admissionId:'HH-409',name:'Member',endDate:'30-11-2026'}];renderPresent=()=>{};renderMembers=()=>{};",context);
+ return {context,elements,events,popup};
+}
+test('Save and Send waits for database confirmation, blocks repeated clicks, then shares the saved date and list',async()=>{
+ assert.match(html,/>Save and Send<\/button>/);
+ assert.equal(html,fs.readFileSync(new URL('../attandance.html',import.meta.url),'utf8'));
+ let complete,calls=0;
+ const app=page(async(url,options)=>{
+  calls++;assert.match(url,/\/api\/attendance$/);assert.deepEqual(JSON.parse(options.body),{date:'2026-11-03',admissionIds:['HH-409']});
+  return new Promise(resolve=>{complete=()=>resolve(Response.json({success:true,saved:1}));});
+ });
+ const pending=vm.runInContext('sendAttendance()',app.context);
+ assert.equal(app.elements.get('attendanceDate').disabled,true);assert.equal(app.events.filter(e=>e.type==='share').length,0);
+ await vm.runInContext('sendAttendance()',app.context);assert.equal(calls,1);
+ complete();await pending;
+ const shared=app.events.find(e=>e.type==='share');assert.ok(shared);
+ const text=new URL(shared.url).searchParams.get('text');assert.ok(text.includes('03-11-2026'));assert.ok(text.includes('HH-409'));
+ assert.equal(app.elements.get('attendanceDate').disabled,false);
+ assert.equal(app.elements.get('sendAttendanceBtn').textContent,'Save and Send');
+});
+test('failed saves retain the draft and close the reserved tab without sharing',async()=>{
+ for(const fetchImpl of [async()=>Response.json({success:false,message:'Please retry'},{status:503}),async()=>{throw Error('Offline');}]){
+  const app=page(fetchImpl);await vm.runInContext('sendAttendance()',app.context);
+  assert.equal(app.events.some(e=>e.type==='share'),false);assert.equal(app.popup.closed,true);
+  assert.equal(vm.runInContext('state.present.length',app.context),1);
+  assert.equal(vm.runInContext('state.submitting',app.context),false);
+ }
+});
