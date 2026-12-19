@@ -28,17 +28,27 @@
     const drafts = new Map();
     let active = false;
     let checking = false;
-    async function checkAccess() {
+    async function checkAccess(request=false) {
+      const label=document.getElementById('label').value.trim();
+      const notice=document.getElementById('notice');
+      if (request===true && !label) { notice.textContent='Enter your name or device label first.'; return; }
       if (checking) return;
       checking = true;
       try {
-        const res = await fetch('/api/devices',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+        const res = await fetch('/api/devices',{...(request===true?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request',label})}:{}),cache:'no-store',signal:AbortSignal.timeout(12000)});
         if (!res.ok) throw Error();
         const result = await res.json();
         if (!result.approved) {
           if (active) return location.reload();
-          document.getElementById('notice').textContent = 'Ask your admin to approve this browser using the code below. Then check access again.';
-          document.getElementById('code').textContent = result.code;
+          const status=result.status || 'unknown';
+          document.getElementById('requestBox').hidden=status!=='unknown';
+          notice.textContent=({
+            pending:'Request sent. This page will open automatically when an administrator approves this browser.',
+            revoked:'Access revoked. Your administrator can restore this browser in Attendance Device Management.',
+            rejected:'Request declined. Contact your administrator to review this browser.',
+            unknown:'Request permission to use attendance on this browser. Please do not enter phone numbers or member details.'
+          })[status];
+          document.getElementById('code').textContent = 'Code '+result.code.slice(0,8).toUpperCase();
         } else if (active) {
           document.getElementById('gate').hidden = true;
         } else {
@@ -54,10 +64,11 @@
       } finally { checking = false; }
       if (active && document.getElementById('gate').hidden) document.querySelector('main').style.display = '';
     }
+    document.getElementById('ask').onclick=()=>checkAccess(true);
     document.getElementById('retry').onclick = checkAccess;
     window.addEventListener('pageshow',checkAccess);
     document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkAccess(); });
-    setInterval(()=>{ if (active && !document.hidden) checkAccess(); },60000);
+    setInterval(()=>{ if (!document.hidden && (active || document.getElementById('requestBox').hidden)) checkAccess(); },20000);
 
 
     function init() {

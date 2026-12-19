@@ -1,14 +1,20 @@
 # Zenith Fitness attendance
 
-GitHub Pages forwards the two original links to the production Vercel origin.
-Use /admin.html on that origin to review, approve or revoke up to three browser profiles.
-Verify each 24-character pairing code directly with the operator. The code is not a login credential.
-Access is tied to a Secure, HttpOnly browser cookie for 90 days. Revoke unused slots after clearing cookies.
-The portal checks permissions for every read and save, on return and once per minute while visible.
-Unsaved drafts are in memory only. Save before reloading. WhatsApp receives a date and count only.
+The existing GitHub Pages links forward to the production attendance origin.
+Staff enter a name or device label and request access. Verify the displayed
+code with the operator before approving. In One Membership, use Administration
+> Attendance Device Management to approve, reject, revoke or restore browsers.
+Only signed-in Zenith admins can manage requests. No separate admin password.
 
-Production requires SUPABASE_URL, SUPABASE_SECRET_KEY, OPEN_OPERATIONS_GYM_ID,
-a private BLOB_READ_WRITE_TOKEN and ATTENDANCE_ADMIN_HASH (SHA-256 hex digest of a
-random 32-byte base64url key). Keep the key outside the repository. Rotate the key
-by replacing its digest and redeploying. Device approvals are independent of key rotation.
-Keep historical deployment URLs protected by Vercel. Run npm ci and npm test before deploying.
+At most three approvals can be active. A Secure HttpOnly cookie identifies the
+browser for 90 days. Clearing cookies or changing profiles needs a new request.
+Revoke unused slots. Pending and rejected entries can expire after seven days.
+The server checks every read and save. The page refreshes permissions when
+visible every 20 seconds and on return. Save before reloading. Drafts stay in
+memory. WhatsApp receives only the date and headcount.
+
+Attendance uses SUPABASE_URL, SUPABASE_SECRET_KEY, OPEN_OPERATIONS_GYM_ID,
+private BLOB_READ_WRITE_TOKEN and ATTENDANCE_SERVICE_HASH. The latter is the
+SHA-256 hex digest of the Management project's ATTENDANCE_SERVICE_KEY, a
+random 32-byte base64url service secret. Keep both server-side and rotate
+together. Keep historical deployments protected. Run npm ci and npm test.

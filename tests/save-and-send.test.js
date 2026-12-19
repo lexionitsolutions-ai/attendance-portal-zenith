@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const script=fs.readFileSync(new URL('../public/portal.js',import.meta.url),'utf8').replace(/    document.getElementById\('retry'\).onclick[\s\S]*?    function init/,'    function init');
+const script=fs.readFileSync(new URL('../public/portal.js',import.meta.url),'utf8').replace(/    document.getElementById\('ask'\).onclick[\s\S]*?    function init/,'    function init');
 function page(fetchImpl){
  const elements=new Map(),events=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{value:'2026-11-03',textContent:'',disabled:false,classList:{add(){},remove(){}}});return elements.get(id);};

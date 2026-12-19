@@ -378,11 +378,18 @@
   </style>
 </head>
 <body>
-  <section id="gate" style="max-width:440px;margin:12vh auto;padding:24px">
-<h1>Zenith Fitness</h1><p id="notice">Checking device access...</p>
-<strong id="code" style="font: bold 17px monospace"></strong>
-<p><button class="action-btn" id="retry">Check access</button></p>
-<a href="/admin.html">Manage devices</a></section>
+  <section id="gate" style="max-width:440px;margin:10vh auto;padding:24px;background:white;color:#142437;border-radius:18px">
+<small>ZENITH FITNESS</small>
+<h1 style="color:#142437;margin:10px 0">Attendance access</h1>
+<p id="notice" role="status">Checking device access...</p>
+<div id="requestBox" hidden>
+<label for="label">Your name or device label</label>
+<input id="label" maxlength="50" autocomplete="off" placeholder="Reception tablet" style="box-sizing:border-box;width:100%;font-size:16px;padding:12px;margin:8px 0 14px;border:1px solid #ccd3db;border-radius:10px">
+<button class="action-btn" id="ask">Request access</button>
+</div>
+<p id="code" style="font: bold 16px monospace"></p>
+<button class="action-btn secondary" id="retry">Check access</button>
+</section>
 <main class="app" style="display:none">
     <div class="topbar">
       <h1>Attendance</h1>
