@@ -6,7 +6,7 @@ code with the operator before approving. In One Membership, use Administration
 > Attendance Device Management to approve, reject, revoke or restore browsers.
 Only signed-in Zenith admins can manage requests. No separate admin password.
 
-At most three approvals can be active. A Secure HttpOnly cookie identifies the
+At most ten approvals can be active. A Secure HttpOnly cookie identifies the
 browser for 90 days. Clearing cookies or changing profiles needs a new request.
 Revoke unused slots. Pending and rejected entries can expire after seven days.
 The server checks every read and save. The page refreshes permissions when

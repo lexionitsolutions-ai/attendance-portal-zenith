@@ -13,21 +13,21 @@ test('pairing code does not authenticate, cookie is private',async()=>{
  assert.equal(sameSite({headers:{origin:'https://example.org'}}),false);
  assert.equal(sameSite({headers:{origin}}),true);
 });
-test('only pending requests can enter the approval process, with three active slots',()=>{
+test('only pending requests can enter the approval process, with ten active slots',()=>{
  let devices=[];
- const code=n=>String(n).repeat(24);
+ const code=n=>String(n).padStart(24,'0');
  const set=(n,action)=>change(devices,{action,code:code(n),by:'Manager'});
  assert.equal(set(1,'approve'),null);
- for(let i=1;i<=4;i++)devices=requestDevice(devices,code(i),'Front desk','Chrome');
- for(let i=1;i<=3;i++)devices=set(i,'approve');
- assert.equal(set(4,'approve'),null);
+ for(let i=1;i<=11;i++)devices=requestDevice(devices,code(i),'Front desk','Chrome');
+ for(let i=1;i<=10;i++)devices=set(i,'approve');
+ assert.equal(set(11,'approve'),null);
  devices=set(1,'revoke');
  assert.equal(statusOf(devices[0]),'revoked');
  assert.equal(requestDevice(devices,code(1),'New','Other'),devices);
  devices=set(1,'approve');
  assert.equal(statusOf(devices[0]),'approved');
- devices=set(4,'reject');
- assert.equal(statusOf(devices[3]),'rejected');
+ devices=set(11,'reject');
+ assert.equal(statusOf(devices[10]),'rejected');
 });
 test('public visitors cannot list or change approvals',async()=>{
  for(const action of ['list','approve','revoke','reject']){
