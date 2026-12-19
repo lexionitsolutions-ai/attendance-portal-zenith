@@ -252,8 +252,24 @@
 
       const date = displayDateFromInput(els.attendanceDate.value);
       const day = getDayName(els.attendanceDate.value);
-      const message = ["ZENITH FITNESS ATTENDANCE", "Date: " + date, "Day: " + day,
-        "Present Members: " + state.present.length].join("\n");
+      const lines = state.present.map(function (member, index) {
+        return (index + 1) + ". " + cleanText(member.name)
+          + "\n   ID: " + cleanText(member.admissionId)
+          + "\n   End Date: " + (cleanText(member.endDate) || "Not available");
+      });
+
+      const message = [
+        "ZENITH FITNESS ATTENDANCE",
+        "-------------------------",
+        "",
+        "Date: " + date,
+        "Day: " + day,
+        "Present Members: " + state.present.length,
+        "",
+        "MEMBER LIST",
+        "-----------",
+        lines.join("\n\n")
+      ].join("\n");
 
       // Reserve a tab during the click so mobile browsers allow WhatsApp after saving.
       const shareWindow = window.open("about:blank", "_blank");

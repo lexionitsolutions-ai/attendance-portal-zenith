@@ -14,20 +14,37 @@ function page(fetchImpl){
  vm.runInContext("state.present=[{admissionId:'HH-409',name:'Member',endDate:'30-11-2026'}];renderPresent=()=>{};renderMembers=()=>{};",context);
  return {context,elements,events,popup};
 }
-test('Save and Send waits for database confirmation, blocks repeated clicks, then shares the saved date and headcount',async()=>{
+test('Save and Send waits for database confirmation, blocks repeated clicks, then shares the saved member list',async()=>{
  assert.match(html,/>Save and Send<\/button>/);
 
  let complete,calls=0;
  const app=page(async(url,options)=>{
-  calls++;assert.match(url,/\/api\/attendance$/);assert.deepEqual(JSON.parse(options.body),{date:'2026-11-03',admissionIds:['HH-409']});
-  return new Promise(resolve=>{complete=()=>resolve(Response.json({success:true,saved:1}));});
+  calls++;assert.match(url,/\/api\/attendance$/);assert.deepEqual(JSON.parse(options.body),{date:'2026-11-03',admissionIds:['HH-409','ZF-2']});
+  return new Promise(resolve=>{complete=()=>resolve(Response.json({success:true,saved:2}));});
  });
+ vm.runInContext("state.present.push({admissionId:'ZF-2',name:'A & B',endDate:'01-01-2027'})",app.context);
  const pending=vm.runInContext('sendAttendance()',app.context);
  assert.equal(app.elements.get('attendanceDate').disabled,true);assert.equal(app.events.filter(e=>e.type==='share').length,0);
  await vm.runInContext('sendAttendance()',app.context);assert.equal(calls,1);
  complete();await pending;
  const shared=app.events.find(e=>e.type==='share');assert.ok(shared);
- const text=new URL(shared.url).searchParams.get('text');assert.ok(text.includes('03-11-2026'));assert.ok(!text.includes('HH-409'));assert.ok(!text.includes('30-11-2026'));assert.ok(text.includes('Present Members: 1'));
+ const text=new URL(shared.url).searchParams.get('text');
+ assert.equal(text,`ZENITH FITNESS ATTENDANCE
+-------------------------
+
+Date: 03-11-2026
+Day: Tuesday
+Present Members: 2
+
+MEMBER LIST
+-----------
+1. Member
+   ID: HH-409
+   End Date: 30-11-2026
+
+2. A & B
+   ID: ZF-2
+   End Date: 01-01-2027`);
  assert.equal(app.elements.get('attendanceDate').disabled,false);
  assert.equal(app.elements.get('sendAttendanceBtn').textContent,'Save and Send');
 });

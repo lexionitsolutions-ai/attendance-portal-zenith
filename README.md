@@ -11,7 +11,8 @@ browser for 90 days. Clearing cookies or changing profiles needs a new request.
 Revoke unused slots. Pending and rejected entries can expire after seven days.
 The server checks every read and save. The page refreshes permissions when
 visible every 20 seconds and on return. Save before reloading. Drafts stay in
-memory. WhatsApp receives only the date and headcount.
+memory. After saving, WhatsApp opens with the date, day, headcount and a
+numbered list of names, admission IDs and membership end dates.
 
 Attendance uses SUPABASE_URL, SUPABASE_SECRET_KEY, OPEN_OPERATIONS_GYM_ID,
 private BLOB_READ_WRITE_TOKEN and ATTENDANCE_SERVICE_HASH. The latter is the
