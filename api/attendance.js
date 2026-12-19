@@ -1,6 +1,5 @@
-// Server-only write path for the login-free afternoon attendance portal.
 const indiaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
-
+import {allowed} from '../lib/access.js';
 export async function saveAttendance({ url, key, gymId, body, fetchImpl = fetch, now = new Date() }) {
   if (!url || !key || !gymId) throw new Error('Attendance saving is not configured.');
   const invalid = message => Object.assign(new Error(message), { status: 400 });
@@ -40,12 +39,10 @@ export async function saveAttendance({ url, key, gymId, body, fetchImpl = fetch,
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST, OPTIONS'); return res.status(405).json({ success: false, message: 'Method not allowed.' }); }
+  if (!await allowed(req,res)) return;
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const result = await saveAttendance({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY, gymId: process.env.OPEN_OPERATIONS_GYM_ID, body });

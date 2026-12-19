@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].replace('    init();','');
+const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const script=fs.readFileSync(new URL('../public/portal.js',import.meta.url),'utf8').replace(/    document.getElementById\('retry'\).onclick[\s\S]*?    function init/,'    function init');
 function page(fetchImpl){
  const elements=new Map(),events=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{value:'2026-11-03',textContent:'',disabled:false,classList:{add(){},remove(){}}});return elements.get(id);};
@@ -14,9 +14,9 @@ function page(fetchImpl){
  vm.runInContext("state.present=[{admissionId:'HH-409',name:'Member',endDate:'30-11-2026'}];renderPresent=()=>{};renderMembers=()=>{};",context);
  return {context,elements,events,popup};
 }
-test('Save and Send waits for database confirmation, blocks repeated clicks, then shares the saved date and list',async()=>{
+test('Save and Send waits for database confirmation, blocks repeated clicks, then shares the saved date and headcount',async()=>{
  assert.match(html,/>Save and Send<\/button>/);
- assert.equal(html,fs.readFileSync(new URL('../attandance.html',import.meta.url),'utf8'));
+
  let complete,calls=0;
  const app=page(async(url,options)=>{
   calls++;assert.match(url,/\/api\/attendance$/);assert.deepEqual(JSON.parse(options.body),{date:'2026-11-03',admissionIds:['HH-409']});
@@ -27,7 +27,7 @@ test('Save and Send waits for database confirmation, blocks repeated clicks, the
  await vm.runInContext('sendAttendance()',app.context);assert.equal(calls,1);
  complete();await pending;
  const shared=app.events.find(e=>e.type==='share');assert.ok(shared);
- const text=new URL(shared.url).searchParams.get('text');assert.ok(text.includes('03-11-2026'));assert.ok(text.includes('HH-409'));
+ const text=new URL(shared.url).searchParams.get('text');assert.ok(text.includes('03-11-2026'));assert.ok(!text.includes('HH-409'));assert.ok(!text.includes('30-11-2026'));assert.ok(text.includes('Present Members: 1'));
  assert.equal(app.elements.get('attendanceDate').disabled,false);
  assert.equal(app.elements.get('sendAttendanceBtn').textContent,'Save and Send');
 });

@@ -1,5 +1,4 @@
-// Login-free attendance directory. Keep server credentials in Vercel settings.
-// Only admission ID, member name and latest confirmed membership expiry are public.
+import {allowed} from '../lib/access.js';
 export async function directory({ url, key, gymId, fetchImpl = fetch }) {
   if (!url || !key || !gymId) throw new Error('Member directory is not configured.');
   async function rows(table, query) {
@@ -31,11 +30,10 @@ export async function directory({ url, key, gymId, fetchImpl = fetch }) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET, OPTIONS'); return res.status(405).json({ success: false, message: 'Method not allowed.' }); }
+  if (!await allowed(req,res)) return;
   try {
     const members = await directory({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY, gymId: process.env.OPEN_OPERATIONS_GYM_ID });
     return res.status(200).json({ success: true, members });

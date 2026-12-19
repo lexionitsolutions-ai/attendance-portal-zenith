@@ -44,10 +44,10 @@ test('unknown members or failed reads never write and failed saves do not report
 });
 test('endpoint handles CORS and methods and keeps server configuration private',async()=>{
  const response=()=>({headers:{},setHeader(k,v){this.headers[k]=v;},status(code){this.code=code;return this;},json(body){this.body=body;return this;},end(){return this;}});
- const preflight=response();await handler({method:'OPTIONS'},preflight);assert.equal(preflight.code,204);assert.equal(preflight.headers['Access-Control-Allow-Headers'],'Content-Type');
+ const preflight=response();await handler({method:'OPTIONS'},preflight);assert.equal(preflight.code,204);assert.equal(preflight.headers['Access-Control-Allow-Origin'],undefined);
  const denied=response();await handler({method:'GET'},denied);assert.equal(denied.code,405);
- const invalid=response();await handler({method:'POST',body:'{'},invalid);assert.equal(invalid.code,400);
+ const invalid=response();await handler({method:'POST',body:'{'},invalid);assert.equal(invalid.code,403);
  const old=process.env.SUPABASE_URL;delete process.env.SUPABASE_URL;
- try{const unavailable=response();await handler({method:'POST',body:{}},unavailable);assert.equal(unavailable.code,503);assert.ok(!JSON.stringify(unavailable.body).includes('configured'));}
+ try{const unavailable=response();await handler({method:'POST',body:{}},unavailable);assert.equal(unavailable.code,403);assert.ok(!JSON.stringify(unavailable.body).includes('configured'));}
  finally{if(old)process.env.SUPABASE_URL=old;}
 });

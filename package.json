@@ -1,1 +1,1 @@
-{"name":"attendance-portal-zenith","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"},"engines":{"node":"24.x"}}
+{"name":"attendance-portal-zenith","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"},"engines":{"node":"24.x"},"dependencies":{"@vercel/blob":"^3.0.0"}}

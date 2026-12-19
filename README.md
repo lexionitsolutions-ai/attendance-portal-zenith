@@ -1,35 +1,14 @@
-# Zenith Attendance Portal
+# Zenith Fitness attendance
 
-Simple, login-free attendance page using the original two-column UI.
+GitHub Pages forwards the two original links to the production Vercel origin.
+Use /admin.html on that origin to review, approve or revoke up to three browser profiles.
+Verify each 24-character pairing code directly with the operator. The code is not a login credential.
+Access is tied to a Secure, HttpOnly browser cookie for 90 days. Revoke unused slots after clearing cookies.
+The portal checks permissions for every read and save, on return and once per minute while visible.
+Unsaved drafts are in memory only. Save before reloading. WhatsApp receives a date and count only.
 
-- Search all members by name or admission ID, check them in, remove check-ins,
-  select a date and share the list on WhatsApp.
-- Expired memberships are red; memberships ending within five days are amber.
-- `index.html` and `attandance.html` are identical entry points.
-- Member data comes from the current Zenith Supabase database through the
-  read-only `api/members.js` endpoint, hosted on Vercel. GitHub Pages remains the
-  main website. Sync Members fetches new admissions and the latest confirmed
-  renewal expiry dates. Archived members are excluded. All rows are paginated.
-- The login-free endpoint exposes only member name, admission ID and expiry date.
-  Phone numbers, medical details, finances, staff credentials and full database
-  tables remain private. Existing Supabase access policies are unchanged.
-- Supabase URL, server secret and gym ID are private Vercel environment settings
-  (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `OPEN_OPERATIONS_GYM_ID`). Never commit
-  them. The HTML contains only the public directory endpoint URL.
-- Check-ins are kept as a local draft for each date. **Save and Send** first saves
-  the selected members to Supabase through server-only `api/attendance.js`, then
-  opens the WhatsApp attendance draft. On failure, the local draft is retained
-  and WhatsApp does not open with an unsaved list.
-- Saves add afternoon check-ins to the existing `attendance` table with
-  `device_identifier=afternoon-portal` and a stable member/date `source_key`.
-  Repeated saves cannot create duplicate check-ins. No schema migration is needed.
-  Removing someone from the local draft does not erase previously saved attendance.
-- The dashboard shows these records in **Afternoon attendance** and counts them
-  as present in daily and seven-consecutive-day absence checks. Fingerprint
-  history coverage is still required before declaring anyone absent.
-- The save endpoint accepts only existing, non-archived members from the configured
-  gym and valid dates up to today in India. Client-supplied names, expiry dates,
-  gym IDs and member UUIDs are never used for writes. Browser credentials remain private.
-
-Run `npm test` to verify pagination, expiry selection, limited public fields and
-failure handling. No build step or npm dependencies are required.
+Production requires SUPABASE_URL, SUPABASE_SECRET_KEY, OPEN_OPERATIONS_GYM_ID,
+a private BLOB_READ_WRITE_TOKEN and ATTENDANCE_ADMIN_HASH (SHA-256 hex digest of a
+random 32-byte base64url key). Keep the key outside the repository. Rotate the key
+by replacing its digest and redeploying. Device approvals are independent of key rotation.
+Keep historical deployment URLs protected by Vercel. Run npm ci and npm test before deploying.

@@ -28,6 +28,6 @@ test('endpoint refuses writes and does not leak configuration errors', async () 
   const response = () => ({ headers:{}, setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(data){this.body=data;return this},end(){return this} });
   const denied=response();await handler({method:'POST'},denied);assert.equal(denied.code,405);
   const old=process.env.SUPABASE_URL;delete process.env.SUPABASE_URL;
-  try { const failed=response();await handler({method:'GET'},failed);assert.equal(failed.code,503);assert.equal(failed.body.success,false);assert(!JSON.stringify(failed.body).includes('configured')); }
+  try { const failed=response();await handler({method:'GET'},failed);assert.equal(failed.code,403);assert.equal(failed.body.success,false);assert(!JSON.stringify(failed.body).includes('configured')); }
   finally { if(old)process.env.SUPABASE_URL=old; }
 });
