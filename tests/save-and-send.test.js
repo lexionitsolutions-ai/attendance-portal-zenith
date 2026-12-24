@@ -62,6 +62,7 @@ test('draft survives reload and failed save, stays date-specific and clears afte
  function reload(success){
   const {context}=page(async()=>Response.json({success}));
   context.localStorage=storage;
+  vm.runInContext("state.members=[{admissionId:'ZF-149',name:'Example'}]",context);
   return code=>vm.runInContext(code,context);
  }
  let run=reload(false);

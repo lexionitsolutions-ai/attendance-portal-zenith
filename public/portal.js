@@ -249,6 +249,10 @@
         return;
       }
 
+      if (state.present.some(member => !member.name)) {
+        showToast("Wait for member names to load or tap Sync Members.");
+        return;
+      }
       const date = displayDateFromInput(els.attendanceDate.value);
       const day = getDayName(els.attendanceDate.value);
       const lines = state.present.map(function (member, index) {
