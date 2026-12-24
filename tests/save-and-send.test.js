@@ -56,3 +56,27 @@ test('failed saves retain the draft and close the reserved tab without sharing',
   assert.equal(vm.runInContext('state.submitting',app.context),false);
  }
 });
+test('draft survives reload and failed save, stays date-specific and clears after success',async()=>{
+ const data=new Map();
+ const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ function reload(success){
+  const {context}=page(async()=>Response.json({success}));
+  context.localStorage=storage;
+  return code=>vm.runInContext(code,context);
+ }
+ let run=reload(false);
+ run("state.present=[];addAttendance({admissionId:'ZF-149',name:'Example'});addAttendance({admissionId:'ZF-414'});deleteAttendance('ZF-414')");
+ assert.deepEqual([...data.values()],['["ZF-149"]']);
+ run=reload(false);
+ assert.equal(run("loadTodayAttendance();state.present[0].admissionId"),'ZF-149');
+ run("els.attendanceDate.value='2026-11-04';loadTodayAttendance();addAttendance({admissionId:'ZF-2'})");
+ run("els.attendanceDate.value='2026-11-03';loadTodayAttendance()");
+ await run('sendAttendance()');
+ run=reload(true);
+ assert.equal(run("loadTodayAttendance();state.present[0].admissionId"),'ZF-149');
+ await run('sendAttendance()');
+ assert.equal(run('state.present.length'),0);
+ run=reload(true);
+ assert.equal(run('loadTodayAttendance();state.present.length'),0);
+ assert.equal(run("els.attendanceDate.value='2026-11-04';loadTodayAttendance();state.present[0].admissionId"),'ZF-2');
+});

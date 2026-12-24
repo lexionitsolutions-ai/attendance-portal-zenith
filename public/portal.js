@@ -128,7 +128,6 @@
         const member = members.get(entry.admissionId);
         return member ? Object.assign({}, entry, { name: member.name, endDate: member.endDate }) : entry;
       });
-      writeStoredAttendance();
       renderPresent();
     }
 
@@ -293,6 +292,8 @@
         const shareUrl = "https://wa.me/918999699811?text=" + encodeURIComponent(message);
         if (shareWindow && !shareWindow.closed) shareWindow.location.replace(shareUrl);
         else window.location.assign(shareUrl);
+        state.present = [];
+        writeStoredAttendance();
       } catch (error) {
         if (shareWindow && !shareWindow.closed) shareWindow.close();
         setStatus(error.message || "Attendance could not be saved. Your local list is kept. Please try again.");
@@ -302,6 +303,7 @@
         els.attendanceDate.disabled = false;
         els.sendAttendanceBtn.textContent = "Save and Send";
         renderPresent();
+        renderMembers();
       }
     }
 
@@ -337,15 +339,33 @@
     }
 
     function storageKey() {
-      return "zenith-attendance-" + els.attendanceDate.value;
+      return "zenith-attendance-draft-v1-" + els.attendanceDate.value;
     }
 
     function readStoredAttendance() {
-      return drafts.get(storageKey()) || [];
+      const key = storageKey();
+      if (drafts.has(key)) return drafts.get(key);
+      try {
+        const ids = JSON.parse(localStorage.getItem(key) || "[]");
+        return ids.map(admissionId => ({ admissionId, name: "", endDate: "" }));
+      } catch {
+        setStatus("Could not restore attendance. Check browser storage.");
+        return [];
+      }
     }
 
     function writeStoredAttendance() {
-      drafts.set(storageKey(),state.present);
+      const key = storageKey();
+      drafts.set(key,state.present);
+      try {
+        if (state.present.length) {
+          localStorage.setItem(key, JSON.stringify(state.present.map(member => member.admissionId)));
+        } else {
+          localStorage.removeItem(key);
+        }
+      } catch {
+        setStatus("Browser storage unavailable. Changes may be lost on refresh.");
+      }
     }
 
     function getEndDateClass(dateText) {
